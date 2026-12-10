@@ -43,4 +43,5 @@ Thumbs.db
 # Vite & cache directories
 .vite/
 .cache/
-.parcel-cache/
+.parcel-cache/node_modules
+src/generated
