@@ -1,0 +1,91 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+// -------------------------
+// USER
+// -------------------------
+
+model User {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  email     String   @unique
+  password  String
+  role      UserRole @default(USER)
+
+  bookings  Booking[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// -------------------------
+// EVENT
+// -------------------------
+
+model Event {
+  id             String   @id @default(uuid()) @db.Uuid
+  eventCode      String   @unique
+  name           String
+  venue          String
+  category       String
+  startsAt       DateTime
+
+  ticketPrice    Decimal  @db.Decimal(10, 2)
+  totalSeats     Int
+  availableSeats Int
+
+  bookings       Booking[]
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([startsAt])
+  @@index([category, startsAt])
+  @@index([venue])
+}
+
+// -------------------------
+// BOOKING
+// -------------------------
+
+model Booking {
+  id         String        @id @default(uuid()) @db.Uuid
+
+  userId     String        @db.Uuid
+  eventId    String        @db.Uuid
+
+  tickets    Int
+  totalPrice Decimal       @db.Decimal(10, 2)
+  status     BookingStatus @default(CONFIRMED)
+
+  user       User          @relation(fields: [userId], references: [id], onDelete: Restrict )
+
+  event      Event         @relation(fields: [eventId],references: [id], onDelete: Restrict)
+
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([eventId, status])
+}
