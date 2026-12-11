@@ -43,7 +43,7 @@ export async function registerUser(input: RegisterInput) {
     });
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
-      throw new AppError(409, "A user with this email already exists");
+      throw new AppError(400, "Email already in use");
     }
     throw error;
   }

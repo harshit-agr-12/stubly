@@ -1,23 +1,15 @@
+// vitest.config.js
 import { defineConfig } from 'vitest/config';
+import dotenv from 'dotenv';
+
+dotenv.config({ path: '.env.test' });
 
 export default defineConfig({
   test: {
     environment: 'node',
-    globals: false,
-    include: ['tests/**/*.test.ts'],
-    clearMocks: true,
-    restoreMocks: true,
-    coverage: {
-      enabled: true,
-      provider: 'v8',
-      include: ['src/**/*.ts'],
-      exclude: [
-        'src/server.ts',
-        'src/**/*.d.ts',
-        'src/**/types.ts',
-      ],
-      reporter: ['text', 'text-summary', 'html', 'json-summary'],
-      reportsDirectory: './coverage',
-    },
+    globalSetup: './tests/globalSetup.js',
+    setupFiles: ['./tests/setup.js'],
+    fileParallelism: false, // replaces Jest's --runInBand
+    env: process.env,       // pass .env.test values into the test workers
   },
 });

@@ -10,7 +10,7 @@ app.get('/health', (req, res) => {
   res.status(200).json({ status: 'ok' });
 });
 
-app.use('/auth', authRoutes);
+app.use('/api/auth', authRoutes);
 
 // global error handler
 app.use(errorMiddleware);
