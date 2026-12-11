@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { registerSchema , loginSchema } from "../../../src/modules/auth/auth.validation.js";
+import { registerSchema , loginSchema } from "../../src/modules/auth/auth.validation.js";
 
 describe("Register validation", () => {
   it("should accept valid registration data", () => {
