@@ -1,4 +1,6 @@
 import express from 'express';
+import { errorMiddleware } from './common/errors/error.middleware.js';
+import authRoutes from './modules/auth/auth.route.js';
 
 const app = express();
 
@@ -7,5 +9,10 @@ app.use(express.json());
 app.get('/health', (req, res) => {
   res.status(200).json({ status: 'ok' });
 });
+
+app.use('/auth', authRoutes);
+
+// global error handler
+app.use(errorMiddleware);
 
 export default app;

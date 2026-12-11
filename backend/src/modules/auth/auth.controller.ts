@@ -1,21 +1,36 @@
 import { Request, Response } from "express";
-import { registerSchema } from "./auth.validation.js";
-export const registerController = async (req : Request, res : Response) => {
-  try {
-    const { name, email, password } = req.body;
+import { registerSchema, loginSchema } from "./auth.validation.js";
+import { AppError } from "../../common/errors/AppError.js";
+import { loginUser, registerUser } from "./auth.service.js";
+import { ApiResponse } from "../../common/responses/ApiResponse.js";
 
-    // Validate the request body using the registerSchema
-    const validationResult = registerSchema.safeParse({ name, email, password });
+export const registerController = async (req: Request, res: Response) => {
+  const validationResult = registerSchema.safeParse(req.body);
 
-    if (!validationResult.success) {
-      return res.status(400).json({ error: validationResult.error.issues.map((issue) => issue.message) });
-    }
-
-    // Proceed with registration logic (e.g., save user to database)
-    // For demonstration, we'll just return a success message
-    return res.status(201).json({ message: "User registered successfully" });
-  } catch (error) {
-    console.error("Error in registerController:", error);
-    return res.status(500).json({ error: "Internal server error" });
+  if (!validationResult.success) {
+    throw new AppError(400, `Validation failed: ${validationResult.error.message}`);
   }
+
+  const user = await registerUser(validationResult.data);
+
+  return res.status(201).json({
+    message: "User registered successfully",
+    user,
+  });
+};
+
+export const loginController = async (req: Request, res: Response) => {
+  const validationResult = loginSchema.safeParse(req.body);
+
+  if (!validationResult.success) {
+    throw new AppError(400, `Validation failed: ${validationResult.error.message}`);
+  }
+
+  const result = await loginUser(validationResult.data);
+
+  return res.status(200).json({
+    message: "User logged in successfully",
+    token: result.token,
+    user: result.user,
+  });
 };
