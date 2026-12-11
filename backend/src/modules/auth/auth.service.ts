@@ -22,7 +22,7 @@ export async function registerUser(input: RegisterInput) {
   });
 
   if (existingUser) {
-    throw new AppError(409, "A user with this email already exists");
+    throw new AppError(400, "Email already in use");
   }
 
   const passwordHash = await bcrypt.hash(input.password, 12);
