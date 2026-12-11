@@ -56,6 +56,57 @@ async function registerAndLoginAdmin() {
 }
 
 describe("Events API - TDD business rules", () => {
+  it("rejects event creation when availableSeats is zero, negative, or greater than totalSeats", async () => {
+    const adminToken = await registerAndLoginAdmin();
+
+    const cases = [
+      {
+        eventCode: "EVT-SEATS-000",
+        availableSeats: 0,
+        totalSeats: 100,
+        expectedMessage: /available seats.*at least 1/i,
+      },
+      {
+        eventCode: "EVT-SEATS-NEG",
+        availableSeats: -5,
+        totalSeats: 100,
+        expectedMessage: /available seats.*negative/i,
+      },
+      {
+        eventCode: "EVT-SEATS-OVER",
+        availableSeats: 101,
+        totalSeats: 100,
+        expectedMessage: /less than or equal to total seats/i,
+      },
+    ];
+
+    for (const testCase of cases) {
+      const response = await request(app)
+        .post("/api/events")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send(
+          buildEventPayload({
+            eventCode: testCase.eventCode,
+            totalSeats: testCase.totalSeats,
+            availableSeats: testCase.availableSeats,
+          })
+        );
+
+      expect(response.status).toBe(400);
+      expect(response.body.message).toMatch(testCase.expectedMessage);
+    }
+
+    const createdCount = await prisma.event.count({
+      where: {
+        eventCode: {
+          in: cases.map((item) => item.eventCode),
+        },
+      },
+    });
+
+    expect(createdCount).toBe(0);
+  });
+
   it("rejects creating two events with the same eventCode", async () => {
     const adminToken = await registerAndLoginAdmin();
     const payload = buildEventPayload();

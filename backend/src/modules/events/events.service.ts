@@ -1,19 +1,29 @@
 import { AppError } from "../../common/errors/AppError.js";
 import { prisma } from "../../lib/prisma.js";
+import crypto from "crypto";
 import type {
 	CreateEventInput,
 	SearchEventsInput,
 	UpdateEventInput,
 } from "./events.validation.js";
 
-export async function createEventService(input: CreateEventInput) {
-	const existing = await prisma.event.findUnique({
-		where: { eventCode: input.eventCode },
-	});
+function generateEventCode() {
+	return `EVT-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+}
 
-	if (existing) {
-		throw new AppError(409, "Event code already exists");
+export async function createEventService(input: CreateEventInput) {
+	if(input.eventCode){
+		const existing = await prisma.event.findUnique({
+			where: { eventCode: input.eventCode },
+		});
+		if (existing) {
+			throw new AppError(409, "Event code already exists");
+		}
+	}else{
+		input.eventCode = generateEventCode();
 	}
+
+	
 
 	return prisma.event.create({
 		data: {
