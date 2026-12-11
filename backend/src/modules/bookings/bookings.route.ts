@@ -1,5 +1,9 @@
 import express from "express";
-import router = express.Router;
+import { authMiddleware } from "../../common/middleware/auth.middleware.js";
+import { cancelBookingController } from "./bookings.controller.js";
+
+const { Router } = express;
+const router = Router();
 
 // reouter.post('/events/:id/book' , bookEventController);
 
@@ -7,6 +11,6 @@ import router = express.Router;
 
 // router.get('/bookings/me' , getMyBookingsController);
 
-// reuter.post('/bookings/:id/cancel' , cancelBookingController);
+router.post("/:id/cancel", authMiddleware, cancelBookingController);
 
 export default router;
