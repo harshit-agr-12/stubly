@@ -1,6 +1,7 @@
 import express from 'express';
 import { errorMiddleware } from './common/errors/error.middleware.js';
 import authRoutes from './modules/auth/auth.route.js';
+import eventsRoutes from './modules/events/events.route.js';
 
 const app = express();
 
@@ -11,6 +12,7 @@ app.get('/health', (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/events', eventsRoutes);
 
 // global error handler
 app.use(errorMiddleware);
