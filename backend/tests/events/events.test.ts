@@ -34,14 +34,42 @@ async function registerAndLogin() {
   return loginResponse.body.token as string;
 }
 
+async function registerAndLoginAdmin() {
+  const user = {
+    name: "Admin User",
+    email: "admin@example.com",
+    password: "SecurePass123",
+  };
+
+  const registerResponse = await request(app).post("/api/auth/register").send(user);
+
+  await prisma.user.update({
+    where: { id: registerResponse.body.user.id },
+    data: { role: "ADMIN" },
+  });
+
+  const loginResponse = await request(app)
+    .post("/api/auth/login")
+    .send({ email: user.email, password: user.password });
+
+  return loginResponse.body.token as string;
+}
+
 describe("Events API - TDD business rules", () => {
   it("rejects creating two events with the same eventCode", async () => {
+    const adminToken = await registerAndLoginAdmin();
     const payload = buildEventPayload();
 
-    const firstCreate = await request(app).post("/api/events").send(payload);
+    const firstCreate = await request(app)
+      .post("/api/events")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send(payload);
     expect(firstCreate.status).toBe(201);
 
-    const duplicateCreate = await request(app).post("/api/events").send(payload);
+    const duplicateCreate = await request(app)
+      .post("/api/events")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send(payload);
 
     expect(duplicateCreate.status).toBe(409);
     expect(duplicateCreate.body).toHaveProperty(
@@ -51,6 +79,7 @@ describe("Events API - TDD business rules", () => {
   });
 
   it("rejects updating an event to an existing eventCode", async () => {
+    const adminToken = await registerAndLoginAdmin();
     const firstEvent = await prisma.event.create({
       data: {
         eventCode: "EVT-UNIQUE-001",
@@ -79,6 +108,7 @@ describe("Events API - TDD business rules", () => {
 
     const response = await request(app)
       .put(`/api/events/${secondEvent.id}`)
+      .set("Authorization", `Bearer ${adminToken}`)
       .send({ eventCode: firstEvent.eventCode });
 
     expect(response.status).toBe(409);
