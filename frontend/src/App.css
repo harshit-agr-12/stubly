@@ -1,3 +1,5 @@
+/* Application-specific styles are composed with Tailwind utilities. */
+
 .counter {
   font-size: 16px;
   padding: 5px 10px;
