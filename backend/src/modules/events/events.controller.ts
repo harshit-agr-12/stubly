@@ -13,6 +13,7 @@ import {
 	getUpcomingEventsService,
 	searchEventsService,
 	updateEventService,
+	addSeatsToEventService
 } from "./events.service.js";
 
 function ensureAdmin(req: Request) {
@@ -123,5 +124,23 @@ export const bookEventController = async (req: Request, res: Response) => {
 	return res.status(201).json({
 		message: "Booking created successfully",
 		booking,
+	});
+};
+
+
+export const addSeatsToEventController = async (req: Request, res: Response) => {
+	ensureAdmin(req);
+
+	const { seats } = req.body;
+
+	if (typeof seats !== "number" || seats <= 0) {
+		throw new AppError(400, "Invalid number of seats");
+	}
+
+	const event = await addSeatsToEventService(getIdParam(req), seats);
+
+	return res.status(200).json({
+		message: "Seats added successfully",
+		event,
 	});
 };
