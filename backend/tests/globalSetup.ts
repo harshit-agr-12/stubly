@@ -1,5 +1,5 @@
 // tests/globalSetup.js  (runs once before all tests)
-import { exec, execSync } from 'node:child_process';
+import { execSync } from 'node:child_process';
 import dotenv from 'dotenv';
 
 export default function setup() {

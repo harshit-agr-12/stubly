@@ -1,29 +1,14 @@
 import { Request, Response } from "express";
 import { AppError } from "../../common/errors/AppError.js";
-import { cancelBookingService , getBookingsService } from "./bookings.service.js";
-
-function getIdParam(req: Request): string {
-	const { id } = req.params;
-
-	if (typeof id !== "string") {
-		throw new AppError(400, "Invalid event id");
-	}
-
-	return id;
-}
+import { getIdParam } from "../../common/validation/id.js";
+import { cancelBookingService, getBookingsService } from "./bookings.service.js";
 
 export const cancelBookingController = async (req: Request, res: Response) => {
   if (!req.user) {
     throw new AppError(401, "Unauthorized");
   }
 
-  
-
   const bookingId = getIdParam(req);
-
-  if (!bookingId) {
-    throw new AppError(400, "Invalid booking id");
-  }
 
   const booking = await cancelBookingService(bookingId, req.user.id);
 
@@ -32,7 +17,6 @@ export const cancelBookingController = async (req: Request, res: Response) => {
     booking,
   });
 };
-
 
 export const getBookingsForUserController = async (req: Request, res: Response) => {
   if (!req.user) {

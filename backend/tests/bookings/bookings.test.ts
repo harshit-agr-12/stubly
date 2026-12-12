@@ -350,4 +350,62 @@ describe("Bookings API - record and cancellation rules", () => {
 		});
 		expect(eventAfterSecondCancel.availableSeats).toBe(15);
 	});
+
+	it("allows exactly one of two concurrent cancellations and restores seats once", async () => {
+		const userToken = await registerAndLogin({
+			name: "Concurrent Cancel User",
+			email: "concurrent.cancel@example.com",
+			password: "SecurePass123",
+		});
+
+		const event = await createEventAsAdmin({ availableSeats: 10, totalSeats: 10 });
+
+		const bookRes = await request(app)
+			.post(`/api/events/${event.id}/book`)
+			.set("Authorization", `Bearer ${userToken}`)
+			.send({ tickets: 10 });
+
+		expect(bookRes.status).toBe(201);
+		const bookingId = bookRes.body.booking?.id ?? bookRes.body.id;
+
+		const responses = await Promise.all([
+			request(app)
+				.post(`/api/bookings/${bookingId}/cancel`)
+				.set("Authorization", `Bearer ${userToken}`),
+			request(app)
+				.post(`/api/bookings/${bookingId}/cancel`)
+				.set("Authorization", `Bearer ${userToken}`),
+		]);
+
+		const successfulResponses = responses.filter((response) => response.status === 200);
+		const rejectedResponses = responses.filter((response) => response.status === 400);
+
+		expect(successfulResponses).toHaveLength(1);
+		expect(rejectedResponses).toHaveLength(1);
+
+		const freshEvent = await prisma.event.findUniqueOrThrow({
+			where: { id: event.id },
+		});
+		expect(freshEvent.availableSeats).toBe(10);
+
+		const freshBooking = await prisma.booking.findUniqueOrThrow({
+			where: { id: bookingId },
+		});
+		expect(freshBooking.status).toBe("CANCELLED");
+	}, 15000);
+
+	it("rejects cancelling an invalid booking id with a 400", async () => {
+		const userToken = await registerAndLogin({
+			name: "Invalid Cancel User",
+			email: "invalid.cancel@example.com",
+			password: "SecurePass123",
+		});
+
+		const response = await request(app)
+			.post("/api/bookings/not-a-uuid/cancel")
+			.set("Authorization", `Bearer ${userToken}`);
+
+		expect(response.status).toBe(400);
+		expect(response.body.message).toMatch(/invalid id/i);
+	});
 });

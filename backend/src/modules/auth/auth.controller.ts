@@ -2,13 +2,16 @@ import { Request, Response } from "express";
 import { registerSchema, loginSchema } from "./auth.validation.js";
 import { AppError } from "../../common/errors/AppError.js";
 import { loginUser, registerUser } from "./auth.service.js";
-import { ApiResponse } from "../../common/responses/ApiResponse.js";
 
 export const registerController = async (req: Request, res: Response) => {
   const validationResult = registerSchema.safeParse(req.body);
 
   if (!validationResult.success) {
-    throw new AppError(400, `Validation failed: ${validationResult.error.message}`);
+    throw new AppError(
+      400,
+      `Validation failed: ${validationResult.error.message}`,
+      validationResult.error.flatten()
+    );
   }
 
   const user = await registerUser(validationResult.data);
@@ -23,7 +26,11 @@ export const loginController = async (req: Request, res: Response) => {
   const validationResult = loginSchema.safeParse(req.body);
 
   if (!validationResult.success) {
-    throw new AppError(400, `Validation failed: ${validationResult.error.message}`);
+    throw new AppError(
+      400,
+      `Validation failed: ${validationResult.error.message}`,
+      validationResult.error.flatten()
+    );
   }
 
   const result = await loginUser(validationResult.data);

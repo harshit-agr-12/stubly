@@ -1,7 +1,9 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import type { SignOptions } from "jsonwebtoken";
 import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../common/errors/AppError.js";
+import { env } from "../../config/env.js";
 
 interface RegisterInput {
   name: string;
@@ -68,8 +70,8 @@ export async function loginUser(input: LoginInput) {
 
   const token = jwt.sign(
     { userId: user.id, role: user.role },
-    process.env.JWT_SECRET || "development-only-secret",
-    { expiresIn: "7d" }
+    env.JWT_SECRET,
+    { expiresIn: env.JWT_EXPIRES_IN as SignOptions["expiresIn"] }
   );
 
   return {
@@ -82,4 +84,3 @@ export async function loginUser(input: LoginInput) {
     },
   };
 }
-

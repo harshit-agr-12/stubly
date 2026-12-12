@@ -1,19 +1,21 @@
 import { Request, Response } from "express";
 import { AppError } from "../../common/errors/AppError.js";
+import { getIdParam } from "../../common/validation/id.js";
 import {
+	addSeatsSchema,
 	bookEventSchema,
 	createEventSchema,
 	searchEventsSchema,
 	updateEventSchema,
 } from "./events.validation.js";
 import {
+	addSeatsToEventService,
 	bookEventService,
 	createEventService,
 	deleteEventService,
 	getUpcomingEventsService,
 	searchEventsService,
 	updateEventService,
-	addSeatsToEventService
 } from "./events.service.js";
 
 function ensureAdmin(req: Request) {
@@ -26,23 +28,17 @@ function ensureAdmin(req: Request) {
 	}
 }
 
-function getIdParam(req: Request): string {
-	const { id } = req.params;
-
-	if (typeof id !== "string") {
-		throw new AppError(400, "Invalid event id");
-	}
-
-	return id;
-}
-
 export const createEventController = async (req: Request, res: Response) => {
 	ensureAdmin(req);
 
 	const validationResult = createEventSchema.safeParse(req.body);
 
 	if (!validationResult.success) {
-		throw new AppError(400, `Validation failed: ${validationResult.error.message}`);
+		throw new AppError(
+			400,
+			`Validation failed: ${validationResult.error.message}`,
+			validationResult.error.flatten()
+		);
 	}
 
 	const event = await createEventService(validationResult.data);
@@ -66,7 +62,11 @@ export const searchEventsController = async (req: Request, res: Response) => {
 	const validationResult = searchEventsSchema.safeParse(req.query);
 
 	if (!validationResult.success) {
-		throw new AppError(400, `Validation failed: ${validationResult.error.message}`);
+		throw new AppError(
+			400,
+			`Validation failed: ${validationResult.error.message}`,
+			validationResult.error.flatten()
+		);
 	}
 
 	const events = await searchEventsService(validationResult.data);
@@ -83,7 +83,11 @@ export const updateEventController = async (req: Request, res: Response) => {
 	const validationResult = updateEventSchema.safeParse(req.body);
 
 	if (!validationResult.success) {
-		throw new AppError(400, `Validation failed: ${validationResult.error.message}`);
+		throw new AppError(
+			400,
+			`Validation failed: ${validationResult.error.message}`,
+			validationResult.error.flatten()
+		);
 	}
 
 	const event = await updateEventService(getIdParam(req), validationResult.data);
@@ -112,7 +116,11 @@ export const bookEventController = async (req: Request, res: Response) => {
 	const validationResult = bookEventSchema.safeParse(req.body);
 
 	if (!validationResult.success) {
-		throw new AppError(400, `Validation failed: ${validationResult.error.message}`);
+		throw new AppError(
+			400,
+			`Validation failed: ${validationResult.error.message}`,
+			validationResult.error.flatten()
+		);
 	}
 
 	const booking = await bookEventService(
@@ -127,17 +135,23 @@ export const bookEventController = async (req: Request, res: Response) => {
 	});
 };
 
-
 export const addSeatsToEventController = async (req: Request, res: Response) => {
 	ensureAdmin(req);
 
-	const { seats } = req.body;
+	const validationResult = addSeatsSchema.safeParse(req.body);
 
-	if (typeof seats !== "number" || seats <= 0) {
-		throw new AppError(400, "Invalid number of seats");
+	if (!validationResult.success) {
+		throw new AppError(
+			400,
+			`Validation failed: ${validationResult.error.message}`,
+			validationResult.error.flatten()
+		);
 	}
 
-	const event = await addSeatsToEventService(getIdParam(req), seats);
+	const event = await addSeatsToEventService(
+		getIdParam(req),
+		validationResult.data.seats
+	);
 
 	return res.status(200).json({
 		message: "Seats added successfully",

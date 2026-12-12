@@ -373,4 +373,59 @@ describe("Events API - TDD business rules", () => {
     expect(preservedBooking.status).toBe("CANCELLED");
     expect(preservedBooking.event.id).toBe(event.id);
   });
+
+  it("rejects invalid event ids with a 400 before hitting the database", async () => {
+    const token = await registerAndLogin();
+
+    const response = await request(app)
+      .post("/api/events/not-a-uuid/book")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ tickets: 1 });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toMatch(/invalid id/i);
+  });
+
+  it("rejects non-integer seat additions without changing availability", async () => {
+    const adminToken = await registerAndLoginAdmin();
+
+    const event = await prisma.event.create({
+      data: {
+        eventCode: "EVT-ADD-SEATS-001",
+        name: "Add Seats Event",
+        venue: "Hall Seats",
+        category: "Workshop",
+        startsAt: new Date(Date.now() + 72 * 60 * 60 * 1000),
+        ticketPrice: "100.00",
+        totalSeats: 10,
+        availableSeats: 8,
+      },
+    });
+
+    const response = await request(app)
+      .post(`/api/events/${event.id}/add-seats`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ seats: 1.5 });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toMatch(/whole number/i);
+
+    const freshEvent = await prisma.event.findUniqueOrThrow({
+      where: { id: event.id },
+    });
+    expect(freshEvent.totalSeats).toBe(10);
+    expect(freshEvent.availableSeats).toBe(8);
+  });
+
+  it("rejects event creation from a non-admin user", async () => {
+    const token = await registerAndLogin();
+
+    const response = await request(app)
+      .post("/api/events")
+      .set("Authorization", `Bearer ${token}`)
+      .send(buildEventPayload());
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toMatch(/admin access required/i);
+  });
 });

@@ -6,6 +6,10 @@
     "test": "tests"
   },
   "scripts": {
+    "prisma:generate": "prisma generate",
+    "prebuild": "prisma generate",
+    "pretest": "prisma generate",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",

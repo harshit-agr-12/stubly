@@ -29,35 +29,48 @@ export async function cancelBookingService(bookingId: string, userId: string) {
     throw new AppError(400, "Cannot cancel booking after event start time");
   }
 
-  const [updatedBooking] = await prisma.$transaction([
-    prisma.booking.update({
-      where: { id: bookingId },
+  return prisma.$transaction(async (tx) => {
+    const update = await tx.booking.updateMany({
+      where: {
+        id: bookingId,
+        userId,
+        status: "CONFIRMED",
+      },
       data: {
         status: "CANCELLED",
       },
-    }),
-    prisma.event.update({
+    });
+
+    if (update.count !== 1) {
+      throw new AppError(400, "Booking is already cancelled");
+    }
+
+    await tx.event.update({
       where: { id: booking.eventId },
       data: {
         availableSeats: {
           increment: booking.tickets,
         },
       },
-    }),
-  ]);
+    });
 
-  return updatedBooking;
+    return tx.booking.findUniqueOrThrow({
+      where: { id: bookingId },
+    });
+  });
 }
-
 
 export async function getBookingsService(userId: string) {
   const bookings = await prisma.booking.findMany({
     where: {
       userId,
-      status : "CONFIRMED",
+      status: "CONFIRMED",
     },
     include: {
       event: true,
+    },
+    orderBy: {
+      createdAt: "desc",
     },
   });
 
