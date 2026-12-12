@@ -1,18 +1,15 @@
-import type { EventCategory } from '../types/event'
-
-export type CategoryOption = 'All' | EventCategory
-
 interface CategoryFilterProps {
-  value: CategoryOption
-  onChange: (value: CategoryOption) => void
+  value: string
+  categories: string[]
+  onChange: (value: string) => void
 }
 
-const categories: CategoryOption[] = ['All', 'Concert', 'Conference', 'Sports', 'Theatre']
+export function CategoryFilter({ value, categories, onChange }: CategoryFilterProps) {
+  const options = ['All', ...categories]
 
-export function CategoryFilter({ value, onChange }: CategoryFilterProps) {
   return (
     <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1" aria-label="Filter by category">
-      {categories.map((category) => (
+      {options.map((category) => (
         <button
           key={category}
           type="button"

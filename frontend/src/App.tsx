@@ -1,15 +1,11 @@
-import './App.css'
-import { Route, Routes } from 'react-router'
-import { Events } from './pages/Events'
+import { AuthProvider } from './context/AuthProvider'
+import AppRoutes from './routes/AppRoutes'
 
 function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Events />} />
-      <Route path="/bookings" element={<Events />} />
-      <Route path="/admin" element={<Events />} />
-      <Route path="*" element={<Events />} />
-    </Routes>
+    <AuthProvider>
+      <AppRoutes />
+    </AuthProvider>
   )
 }
 
