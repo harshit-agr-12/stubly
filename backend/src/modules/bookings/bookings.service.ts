@@ -48,3 +48,18 @@ export async function cancelBookingService(bookingId: string, userId: string) {
 
   return updatedBooking;
 }
+
+
+export async function getBookingsService(userId: string) {
+  const bookings = await prisma.booking.findMany({
+    where: {
+      userId,
+      status : "CONFIRMED",
+    },
+    include: {
+      event: true,
+    },
+  });
+
+  return bookings;
+}
