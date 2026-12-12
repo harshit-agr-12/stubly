@@ -244,4 +244,110 @@ describe("Bookings API - record and cancellation rules", () => {
 		const eventAfter = await prisma.event.findUnique({ where: { id: event.id } });
 		expect(eventAfter?.availableSeats).toBe(15);
 	});
+
+	it("allows exactly one concurrent booking when only one ticket remains", async () => {
+		const firstToken = await registerAndLogin({
+			name: "Concurrent Booker One",
+			email: "concurrent.one@example.com",
+			password: "SecurePass123",
+		});
+
+		const secondToken = await registerAndLogin({
+			name: "Concurrent Booker Two",
+			email: "concurrent.two@example.com",
+			password: "SecurePass123",
+		});
+
+		const event = await createEventAsAdmin({
+			availableSeats: 1,
+			totalSeats: 1,
+			ticketPrice: 175.25,
+		});
+
+		const responses = await Promise.all([
+			request(app)
+				.post(`/api/events/${event.id}/book`)
+				.set("Authorization", `Bearer ${firstToken}`)
+				.send({ tickets: 1 }),
+			request(app)
+				.post(`/api/events/${event.id}/book`)
+				.set("Authorization", `Bearer ${secondToken}`)
+				.send({ tickets: 1 }),
+		]);
+
+		const successfulResponses = responses.filter((response) => response.status === 201);
+		const rejectedResponses = responses.filter((response) => response.status === 400);
+
+		expect(successfulResponses).toHaveLength(1);
+		expect(rejectedResponses).toHaveLength(1);
+
+		const freshEvent = await prisma.event.findUniqueOrThrow({
+			where: { id: event.id },
+		});
+		expect(freshEvent.availableSeats).toBe(0);
+
+		const confirmedBookings = await prisma.booking.count({
+			where: {
+				eventId: event.id,
+				status: "CONFIRMED",
+			},
+		});
+		expect(confirmedBookings).toBe(1);
+	}, 15000);
+
+	it("restores seats exactly once when cancelling a booking; repeated cancellation does not increase availability", async () => {
+		const userToken = await registerAndLogin({
+			name: "Double Cancel User",
+			email: "double.cancel@example.com",
+			password: "SecurePass123",
+		});
+
+		const event = await createEventAsAdmin({ availableSeats: 15, totalSeats: 15 });
+
+		const bookRes = await request(app)
+			.post(`/api/events/${event.id}/book`)
+			.set("Authorization", `Bearer ${userToken}`)
+			.send({ tickets: 5 });
+
+		expect(bookRes.status).toBe(201);
+		const bookingId = bookRes.body.booking?.id ?? bookRes.body.id;
+
+		const afterBooking = await prisma.event.findUniqueOrThrow({
+			where: { id: event.id },
+		});
+		expect(afterBooking.availableSeats).toBe(10);
+
+		const firstCancel = await request(app)
+			.post(`/api/bookings/${bookingId}/cancel`)
+			.set("Authorization", `Bearer ${userToken}`);
+
+		expect(firstCancel.status).toBe(200);
+
+		const bookingAfterFirstCancel = await prisma.booking.findUniqueOrThrow({
+			where: { id: bookingId },
+		});
+		expect(bookingAfterFirstCancel.status).toBe("CANCELLED");
+
+		const eventAfterFirstCancel = await prisma.event.findUniqueOrThrow({
+			where: { id: event.id },
+		});
+		expect(eventAfterFirstCancel.availableSeats).toBe(15);
+
+		const secondCancel = await request(app)
+			.post(`/api/bookings/${bookingId}/cancel`)
+			.set("Authorization", `Bearer ${userToken}`);
+
+		expect(secondCancel.status).toBe(400);
+		expect(secondCancel.body).toHaveProperty("message");
+
+		const bookingAfterSecondCancel = await prisma.booking.findUniqueOrThrow({
+			where: { id: bookingId },
+		});
+		expect(bookingAfterSecondCancel.status).toBe("CANCELLED");
+
+		const eventAfterSecondCancel = await prisma.event.findUniqueOrThrow({
+			where: { id: event.id },
+		});
+		expect(eventAfterSecondCancel.availableSeats).toBe(15);
+	});
 });

@@ -266,4 +266,111 @@ describe("Events API - TDD business rules", () => {
 
     expect(freshEvent.availableSeats).toBe(80);
   });
+
+  it("rejects deleting an event that has a confirmed booking", async () => {
+    const adminToken = await registerAndLoginAdmin();
+
+    const user = await prisma.user.create({
+      data: {
+        name: "Confirmed Booker",
+        email: "confirmed.booker@example.com",
+        password: "hashed-password",
+      },
+    });
+
+    const event = await prisma.event.create({
+      data: {
+        eventCode: "EVT-ACTIVE-DELETE",
+        name: "Active Booking Event",
+        venue: "Hall Active",
+        category: "Conference",
+        startsAt: new Date(Date.now() + 72 * 60 * 60 * 1000),
+        ticketPrice: "200.00",
+        totalSeats: 50,
+        availableSeats: 49,
+      },
+    });
+
+    const booking = await prisma.booking.create({
+      data: {
+        userId: user.id,
+        eventId: event.id,
+        tickets: 1,
+        totalPrice: "200.00",
+        status: "CONFIRMED",
+      },
+    });
+
+    const response = await request(app)
+      .delete(`/api/events/${event.id}`)
+      .set("Authorization", `Bearer ${adminToken}`);
+
+    expect(response.status).toBe(409);
+    expect(response.body.message).toMatch(/active bookings/i);
+
+    const freshEvent = await prisma.event.findUniqueOrThrow({
+      where: { id: event.id },
+    });
+    expect(freshEvent.deletedAt).toBeNull();
+
+    const freshBooking = await prisma.booking.findUniqueOrThrow({
+      where: { id: booking.id },
+    });
+    expect(freshBooking.status).toBe("CONFIRMED");
+  });
+
+  it("soft deletes an event when only cancelled bookings remain", async () => {
+    const adminToken = await registerAndLoginAdmin();
+
+    const user = await prisma.user.create({
+      data: {
+        name: "Cancelled Booker",
+        email: "cancelled.booker@example.com",
+        password: "hashed-password",
+      },
+    });
+
+    const event = await prisma.event.create({
+      data: {
+        eventCode: "EVT-CANCELLED-DELETE",
+        name: "Cancelled Booking Event",
+        venue: "Hall Cancelled",
+        category: "Music",
+        startsAt: new Date(Date.now() + 72 * 60 * 60 * 1000),
+        ticketPrice: "150.00",
+        totalSeats: 50,
+        availableSeats: 50,
+      },
+    });
+
+    const booking = await prisma.booking.create({
+      data: {
+        userId: user.id,
+        eventId: event.id,
+        tickets: 2,
+        totalPrice: "300.00",
+        status: "CANCELLED",
+      },
+    });
+
+    const beforeDelete = Date.now();
+    const response = await request(app)
+      .delete(`/api/events/${event.id}`)
+      .set("Authorization", `Bearer ${adminToken}`);
+
+    expect(response.status).toBe(200);
+
+    const freshEvent = await prisma.event.findUniqueOrThrow({
+      where: { id: event.id },
+    });
+    expect(freshEvent.deletedAt).not.toBeNull();
+    expect(freshEvent.deletedAt!.getTime()).toBeGreaterThanOrEqual(beforeDelete);
+
+    const preservedBooking = await prisma.booking.findUniqueOrThrow({
+      where: { id: booking.id },
+      include: { event: true },
+    });
+    expect(preservedBooking.status).toBe("CANCELLED");
+    expect(preservedBooking.event.id).toBe(event.id);
+  });
 });
