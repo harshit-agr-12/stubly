@@ -2,7 +2,7 @@
 
 Stubly is a full-stack event ticket booking application. Attendees can discover events, reserve tickets, and manage their bookings. Administrators can create and manage events and their seat capacity.
 
-> **Live demo:** Add the deployed application URL before submitting, if the application is hosted.
+> **Live demo:** https://stubly-silk.vercel.app
 
 ## Features
 
