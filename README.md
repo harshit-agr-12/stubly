@@ -92,36 +92,6 @@ The database has three main entities:
 
 A user can have multiple bookings, and an event can have multiple bookings. Each booking belongs to one user and one event.
 
-```mermaid
-erDiagram
-    User ||--o{ Booking : places
-    Event ||--o{ Booking : receives
-
-    User {
-        uuid id PK
-        string email UK
-        string password
-        string role
-    }
-    Event {
-        uuid id PK
-        string eventCode UK
-        string name
-        int totalSeats
-        int availableSeats
-        decimal ticketPrice
-        datetime deletedAt
-    }
-    Booking {
-        uuid id PK
-        uuid userId FK
-        uuid eventId FK
-        int tickets
-        decimal totalPrice
-        string status
-    }
-```
-
 ### Important data rules
 
 - User email addresses and event codes are unique.
@@ -475,5 +445,3 @@ The frontend build output is in `frontend/dist`.
 AI tools were used as development assistants during this project. ChatGPT was used for architecture discussions, implementation guidance, debugging, test planning and review, and documentation support. GitHub Copilot was also used where applicable for coding assistance.
 
 I reviewed AI-generated suggestions, made implementation and design decisions, integrated changes, and verified application behavior through tests and manual checks. AI assistance supported the development process; it did not replace reviewing and validating the resulting code.
-
-Before submission, place every AI session used for this assessment in the `prompts/` directory as an original tool export or public share link. Keep exported files in the formats provided by the tools; do not summarize, edit, or convert them. Redact only credentials or personal information where necessary. Verify that no assessment-related session has been omitted.
